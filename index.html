@@ -14,10 +14,20 @@
       </span>
       <h1>Contract Review</h1>
     </div>
-    <button id="replace-btn" class="btn-outline" type="button" hidden>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
-      Replace file
-    </button>
+    <div class="topbar-actions">
+      <button id="replace-btn" class="btn-outline" type="button" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        Replace file
+      </button>
+      <button id="history-btn" class="btn-outline" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Chat history
+      </button>
+      <button id="feedback-btn" class="btn-outline" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Feedback
+      </button>
+    </div>
   </header>
 
   <main class="layout">
@@ -73,6 +83,85 @@
     </section>
   </main>
 
+  <!-- Chat history -->
+  <dialog id="history-dialog" class="modal modal-wide" aria-labelledby="history-title">
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <button id="history-back" class="icon-btn back" type="button" aria-label="Back to all contracts" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 id="history-title">Chat history</h2>
+      </div>
+      <button id="history-close" class="icon-btn" type="button" aria-label="Close chat history">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="history-body" class="history-body" aria-live="polite"></div>
+  </dialog>
+
+  <!-- Feedback -->
+  <dialog id="feedback-dialog" class="modal" aria-labelledby="feedback-title">
+    <div class="modal-header">
+      <h2 id="feedback-title">Send feedback</h2>
+      <button id="feedback-close" class="icon-btn" type="button" aria-label="Close feedback form">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <form id="feedback-form" class="modal-body" novalidate>
+      <p id="feedback-error" class="form-banner" role="alert" hidden></p>
+
+      <fieldset class="field" aria-describedby="rating-error">
+        <legend class="field-label">Rating <span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></legend>
+        <div class="rating" id="rating-group">
+          <label class="rate"><input type="radio" name="rating" value="1"><span>1</span></label>
+          <label class="rate"><input type="radio" name="rating" value="2"><span>2</span></label>
+          <label class="rate"><input type="radio" name="rating" value="3"><span>3</span></label>
+          <label class="rate"><input type="radio" name="rating" value="4"><span>4</span></label>
+          <label class="rate"><input type="radio" name="rating" value="5"><span>5</span></label>
+        </div>
+        <div class="rating-hint"><span>Poor</span><span>Excellent</span></div>
+        <p id="rating-error" class="field-error" hidden></p>
+      </fieldset>
+
+      <div class="field">
+        <label class="field-label" for="fb-comment">Feedback <span class="req" aria-hidden="true">*</span><span class="sr-only">(required)</span></label>
+        <textarea id="fb-comment" name="comment" rows="4" maxlength="2000" placeholder="What worked well, and what could be better?" aria-describedby="comment-error"></textarea>
+        <p id="comment-error" class="field-error" hidden></p>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label" for="fb-name">Name <span class="opt">(optional)</span></label>
+          <input id="fb-name" name="name" type="text" maxlength="100" autocomplete="name">
+        </div>
+        <div class="field">
+          <label class="field-label" for="fb-email">Email <span class="opt">(optional)</span></label>
+          <input id="fb-email" name="email" type="email" maxlength="200" autocomplete="email" aria-describedby="email-error">
+          <p id="email-error" class="field-error" hidden></p>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="feedback-cancel" type="button" class="btn-secondary">Cancel</button>
+        <button id="feedback-submit" type="submit" class="btn-primary">Submit feedback</button>
+      </div>
+    </form>
+
+    <div id="feedback-success" class="modal-body success" hidden>
+      <span class="success-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>
+      </span>
+      <h3 tabindex="-1" id="feedback-success-title">Thank you for your feedback</h3>
+      <p>We read every response and use it to improve Contract Review.</p>
+      <button id="feedback-done" type="button" class="btn-primary">Done</button>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="supabase.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
+  <script src="feedback.js"></script>
 </body>
 </html>

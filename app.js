@@ -12,12 +12,18 @@
   var messages = document.getElementById('messages');
   var suggestions = document.getElementById('suggestions');
 
-  var WEBHOOK_URL = 'https://workwisehr.app.n8n.cloud/webhook-test/d236d572-272d-4136-84a6-69d3d04a1ef4';
+  // Two webhooks: one takes the PDF once after upload, the other takes each chat message.
+  var CONFIG = window.APP_CONFIG || {};
+  var INGEST_URL = CONFIG.ingestWebhookUrl;
+  var CHAT_URL = CONFIG.chatWebhookUrl;
   var currentUrl = null;
-  var currentFile = null; // the uploaded contract, sent with every question
-  var busy = false;       // a request is in flight
+  var currentFile = null; // the uploaded contract (used for the preview and ingestion)
+  var ready = false;      // the contract has been indexed, so chat is allowed
+  var uploadId = 0;       // identifies the latest upload so stale results are ignored
+  var busy = false;       // a chat request is in flight
 
   fileName.classList.add('empty');
+  input.disabled = true; // chat unlocks once a contract has been indexed
 
   /* ---------- Contract upload & preview ---------- */
   function showError(msg) {
@@ -39,6 +45,8 @@
     }
     showError('');
     currentFile = file;
+    ready = false;
+    var thisUpload = ++uploadId;
     if (currentUrl) URL.revokeObjectURL(currentUrl);
     currentUrl = URL.createObjectURL(file);
 
@@ -53,7 +61,34 @@
     fileSize.textContent = formatSize(file.size);
     replaceBtn.hidden = false;
 
-    addMessage('Loaded “' + file.name + '”. What would you like to know?', 'bot');
+    updateSend();
+    var status = addMessage('Indexing contract…', 'bot');
+    ingest(file)
+      .then(function () {
+        if (thisUpload !== uploadId) return;
+        ready = true;
+        status.textContent = 'Loaded “' + file.name + '”. What would you like to know?';
+        updateSend();
+        input.focus();
+        restoreHistory(contractName(file), status, thisUpload);
+      })
+      .catch(function (err) {
+        if (thisUpload !== uploadId) return;
+        var offline = err instanceof TypeError;
+        status.className = 'msg bot error';
+        status.textContent = (offline
+          ? 'I couldn’t reach the indexing service. Check your connection and that the n8n workflow is active.'
+          : 'Indexing failed: ' + err.message) + ' Use “Replace file” to upload the contract again.';
+      });
+  }
+
+  // Sends the PDF once, as binary form-data (field "data"), to the ingestion webhook.
+  function ingest(file) {
+    var body = new FormData();
+    body.append('data', file, file.name);
+    return fetch(INGEST_URL, { method: 'POST', body: body }).then(function (res) {
+      if (!res.ok) throw new Error('The server returned ' + res.status + (res.statusText ? ' ' + res.statusText : '') + '.');
+    });
   }
 
   dropzone.addEventListener('click', function () { fileInput.click(); });
@@ -86,10 +121,15 @@
   window.addEventListener('drop', function (e) { e.preventDefault(); });
 
   /* ---------- Chat ---------- */
-  function addMessage(text, who) {
+  function buildMessage(text, who) {
     var el = document.createElement('div');
     el.className = 'msg ' + who;
     el.textContent = text;
+    return el;
+  }
+
+  function addMessage(text, who) {
+    var el = buildMessage(text, who);
     messages.appendChild(el);
     scrollToEnd();
     return el;
@@ -110,7 +150,7 @@
   }
 
   // Renders the webhook's { response, citation[], reasoning } as an assistant reply.
-  function addAnswer(data) {
+  function buildAnswer(data) {
     var el = document.createElement('div');
     el.className = 'msg bot answer';
 
@@ -149,13 +189,26 @@
       el.appendChild(why);
     }
 
-    messages.appendChild(el);
+    return el;
+  }
+
+  function addAnswer(data) {
+    messages.appendChild(buildAnswer(data));
     scrollToEnd();
   }
 
   // Normalises the webhook JSON to { response: string, citation: string[], reasoning: string }.
   function parseAnswer(raw) {
     if (Array.isArray(raw)) raw = raw[0]; // n8n can wrap the result in an array
+    // n8n's AI nodes often return { output: "<JSON as text>" }; unwrap it.
+    if (raw && raw.output !== undefined) {
+      var out = raw.output;
+      if (typeof out === 'string') {
+        try { out = JSON.parse(out.trim().replace(/^```(?:json)?\s*|\s*```$/g, '')); }
+        catch (e) { out = { response: out }; }
+      }
+      raw = out;
+    }
     if (!raw || typeof raw.response !== 'string') {
       throw new Error('The webhook reply was missing a "response" field.');
     }
@@ -167,11 +220,59 @@
     };
   }
 
-  function askWebhook(file, message) {
+  // Display name of the contract: file name without its extension, trimmed.
+  function contractName(file) {
+    var name = file && file.name ? file.name.replace(/\.[^.]*$/, '').trim() : '';
+    return name || 'Untitled contract';
+  }
+
+  // Saves one Q&A to Supabase. Fire-and-forget: it never blocks or breaks the chat,
+  // and any failure is only logged to the console.
+  function saveChat(question, answer) {
+    try {
+      if (!window.Supa) return;
+      Promise.resolve(window.Supa.insert('chat_messages', {
+        contract_name: contractName(currentFile),
+        question: question,
+        response: answer.response,
+        citation: answer.citation.length ? answer.citation : null,
+        reasoning: answer.reasoning || null
+      })).catch(function (err) { console.warn('Could not save chat message:', err); });
+    } catch (err) {
+      console.warn('Could not save chat message:', err);
+    }
+  }
+
+  // Shows earlier questions for this contract (from Supabase) above `beforeEl`.
+  function restoreHistory(name, beforeEl, uploadToken) {
+    if (!window.ChatHistory) return;
+    window.ChatHistory.fetchConversation(name).then(function (rows) {
+      if (uploadToken !== uploadId || !rows.length) return;
+      var frag = document.createDocumentFragment();
+      var note = document.createElement('div');
+      note.className = 'history-divider';
+      note.textContent = 'Earlier conversation about this contract';
+      frag.appendChild(note);
+      rows.forEach(function (r) {
+        frag.appendChild(buildMessage(r.question, 'user'));
+        frag.appendChild(buildAnswer({
+          response: r.response,
+          citation: r.citation || [],
+          reasoning: r.reasoning || ''
+        }));
+      });
+      messages.insertBefore(frag, beforeEl);
+      suggestions.hidden = true;
+      scrollToEnd();
+    }).catch(function (err) { console.warn('Could not load chat history:', err); });
+  }
+
+  window.ContractReview = { buildMessage: buildMessage, buildAnswer: buildAnswer };
+
+  function askWebhook(message) {
     var body = new FormData();
-    body.append('file', file, file.name);   // the contract
-    body.append('message', message);        // the chat question
-    return fetch(WEBHOOK_URL, { method: 'POST', body: body }).then(function (res) {
+    body.append('message', message);        // only the chat question; the contract was indexed at upload
+    return fetch(CHAT_URL, { method: 'POST', body: body }).then(function (res) {
       return res.text().then(function (text) {
         if (!res.ok) throw new Error('The server returned ' + res.status + (res.statusText ? ' ' + res.statusText : '') + '.');
         try { return JSON.parse(text); }
@@ -184,13 +285,15 @@
     text = text.trim();
     if (!text || busy) return;
 
-    if (!currentFile) {
+    if (!ready && !currentFile) {
       addMessage(text, 'user');
       input.value = '';
       updateSend();
       addMessage('Please upload a contract first, then ask your question again.', 'bot');
       return;
     }
+
+    if (!ready) return; // still indexing, or indexing failed
 
     suggestions.hidden = true;
     addMessage(text, 'user');
@@ -199,8 +302,12 @@
     updateSend();
 
     var typing = showTyping();
-    askWebhook(currentFile, text)
-      .then(function (raw) { addAnswer(parseAnswer(raw)); })
+    askWebhook(text)
+      .then(function (raw) {
+        var answer = parseAnswer(raw);
+        addAnswer(answer);
+        saveChat(text, answer); // after the reply is on screen; never blocks it
+      })
       .catch(function (err) {
         var offline = err instanceof TypeError; // network failure or blocked by CORS
         addMessage(
@@ -219,7 +326,8 @@
   }
 
   function updateSend() {
-    sendBtn.disabled = busy || !input.value.trim();
+    input.disabled = !ready;
+    sendBtn.disabled = !ready || busy || !input.value.trim();
   }
 
   input.addEventListener('input', updateSend);
