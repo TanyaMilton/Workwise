@@ -1,0 +1,73 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta http-equiv="Content-Style-Type" content="text/css">
+  <title></title>
+  <meta name="Generator" content="Cocoa HTML Writer">
+  <meta name="CocoaVersion" content="2575.7">
+  <style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000}
+    p.p2 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Times; -webkit-text-stroke: #000000; min-height: 14.0px}
+    span.s1 {font-kerning: none}
+  </style>
+</head>
+<body>
+<p class="p1"><span class="s1">&lt;!DOCTYPE html&gt;</span></p>
+<p class="p1"><span class="s1">&lt;html&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Contract Review&lt;/title&gt;</span></p>
+<p class="p1"><span class="s1">&lt;style&gt;</span></p>
+<p class="p1"><span class="s1">body{font-family:system-ui;margin:0;background:#f0f1f6}</span></p>
+<p class="p1"><span class="s1">header{background:#101f3a;color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center}</span></p>
+<p class="p1"><span class="s1">button{cursor:pointer;border:0;border-radius:8px;padding:10px 16px;background:#e8943a;color:#fff;font-size:15px}</span></p>
+<p class="p1"><span class="s1">main{display:flex;gap:16px;padding:16px;height:calc(100vh - 100px)}</span></p>
+<p class="p1"><span class="s1">section{background:#fff;border-radius:12px;flex:1;display:flex;flex-direction:column;padding:16px}</span></p>
+<p class="p1"><span class="s1">#viewer{flex:1;border:0;width:100%}</span></p>
+<p class="p1"><span class="s1">#log{flex:1;overflow:auto}</span></p>
+<p class="p1"><span class="s1">.m{padding:10px 14px;border-radius:12px;margin:8px 0;max-width:85%;white-space:pre-wrap}</span></p>
+<p class="p1"><span class="s1">.bot{background:#e9ecf4}.me{background:#fbe3c8;margin-left:auto}.err{background:#fdf0f0;color:#a52a2a}</span></p>
+<p class="p1"><span class="s1">input[type=text]{flex:1;padding:12px;border:1px solid #ccd;border-radius:8px}</span></p>
+<p class="p1"><span class="s1">&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</span></p>
+<p class="p1"><span class="s1">&lt;header&gt;&lt;h2&gt;Contract Review&lt;/h2&gt;</span></p>
+<p class="p1"><span class="s1">&lt;button onclick="f.click()"&gt;Replace file&lt;/button&gt;</span></p>
+<p class="p1"><span class="s1">&lt;input id="f" type="file" accept="application/pdf" hidden&gt;&lt;/header&gt;</span></p>
+<p class="p1"><span class="s1">&lt;main&gt;</span></p>
+<p class="p1"><span class="s1">&lt;section&gt;&lt;div id="name"&gt;No file uploaded&lt;/div&gt;&lt;iframe id="viewer"&gt;&lt;/iframe&gt;&lt;/section&gt;</span></p>
+<p class="p1"><span class="s1">&lt;section&gt;&lt;div id="log"&gt;&lt;div class="m bot"&gt;Upload a contract, then ask me questions about it.&lt;/div&gt;&lt;/div&gt;</span></p>
+<p class="p1"><span class="s1">&lt;div style="display:flex;gap:8px"&gt;&lt;input id="q" type="text" placeholder="Ask a question about the contract..."&gt;</span></p>
+<p class="p1"><span class="s1">&lt;button onclick="send()"&gt;Send&lt;/button&gt;&lt;/div&gt;&lt;/section&gt;</span></p>
+<p class="p1"><span class="s1">&lt;/main&gt;</span></p>
+<p class="p1"><span class="s1">&lt;script&gt;</span></p>
+<p class="p1"><span class="s1">const BASE="https://workwisehr.app.n8n.cloud/webhook/";</span></p>
+<p class="p1"><span class="s1">const UPLOAD=BASE+"b776bb3b-d924-47c2-848b-2bfac462058e";</span></p>
+<p class="p1"><span class="s1">const ASK=BASE+"3fd33948-6059-4331-95c9-c0d26ccffb5a";</span></p>
+<p class="p1"><span class="s1">const sid=crypto.randomUUID();</span></p>
+<p class="p1"><span class="s1">const log=document.getElementById("log");</span></p>
+<p class="p1"><span class="s1">function add(t,c){const d=document.createElement("div");d.className="m "+c;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight}</span></p>
+<p class="p1"><span class="s1">f.onchange=async()=&gt;{</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const file=f.files[0]; if(!file) return;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>name.textContent=file.name; viewer.src=URL.createObjectURL(file);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>add("Indexing "+file.name+"...","bot");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const fd=new FormData(); fd.append("data",file,file.name);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>try{</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const r=await fetch(UPLOAD,{method:"POST",body:fd});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if(!r.ok) throw new Error("The server returned "+r.status);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>add("Contract indexed. Ask me anything about it.","bot");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}catch(e){add("Indexing failed: "+e.message+". Use \"Replace file\" to upload again.","err")}</span></p>
+<p class="p1"><span class="s1">};</span></p>
+<p class="p1"><span class="s1">async function send(){</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>const t=q.value.trim(); if(!t) return; q.value=""; add(t,"me");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>try{</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const r=await fetch(ASK,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:t,sessionId:sid})});</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if(!r.ok) throw new Error("The server returned "+r.status);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>const j=await r.json(); let o=j.output??j;</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if(typeof o==="string"){try{o=JSON.parse(o)}catch(e){o={response:o}}}</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>let txt=o.response||JSON.stringify(o);</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>if(o.citation&amp;&amp;o.citation.length) txt+="\n\nSources:\n- "+o.citation.join("\n- ");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">    </span>add(txt,"bot");</span></p>
+<p class="p1"><span class="s1"><span class="Apple-converted-space">  </span>}catch(e){add("Error: "+e.message,"err")}</span></p>
+<p class="p1"><span class="s1">}</span></p>
+<p class="p1"><span class="s1">q.addEventListener("keydown",e=&gt;{if(e.key==="Enter")send()});</span></p>
+<p class="p1"><span class="s1">&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</span></p>
+<p class="p2"><span class="s1"></span><br></p>
+</body>
+</html>
