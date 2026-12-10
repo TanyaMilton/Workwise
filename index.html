@@ -47,8 +47,8 @@
           <p class="dz-title">Drop your PDF contract here</p>
           <p class="dz-sub">or <span class="dz-link">browse files</span></p>
           <p class="dz-hint">PDF only</p>
-          <p id="upload-error" class="error" role="alert" hidden></p>
         </div>
+        <p id="upload-error" class="upload-error" role="alert" hidden></p>
         <input id="file-input" type="file" accept="application/pdf,.pdf" hidden>
 
         <iframe id="pdf-frame" class="pdf-frame" title="Contract PDF preview" hidden></iframe>
@@ -66,7 +66,7 @@
         <div class="msg bot">Upload a contract, then ask me questions about it.</div>
       </div>
 
-      <div id="suggestions" class="suggestions" aria-label="Suggested questions">
+      <div id="suggestions" class="suggestions" role="group" aria-label="Suggested questions">
         <button type="button" class="chip">Summarize this contract</button>
         <button type="button" class="chip">What are the key obligations?</button>
         <button type="button" class="chip">How can it be terminated?</button>

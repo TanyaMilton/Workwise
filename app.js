@@ -228,11 +228,11 @@
 
   // Saves one Q&A to Supabase. Fire-and-forget: it never blocks or breaks the chat,
   // and any failure is only logged to the console.
-  function saveChat(question, answer) {
+  function saveChat(question, answer, name) {
     try {
       if (!window.Supa) return;
       Promise.resolve(window.Supa.insert('chat_messages', {
-        contract_name: contractName(currentFile),
+        contract_name: name,
         question: question,
         response: answer.response,
         citation: answer.citation.length ? answer.citation : null,
@@ -245,8 +245,11 @@
 
   // Shows earlier questions for this contract (from Supabase) above `beforeEl`.
   function restoreHistory(name, beforeEl, uploadToken) {
-    if (!window.ChatHistory) return;
-    window.ChatHistory.fetchConversation(name).then(function (rows) {
+    if (!window.ChatHistory || !window.Supa) return;
+    var request;
+    try { request = window.ChatHistory.fetchConversation(name); }
+    catch (err) { console.warn('Could not load chat history:', err); return; }
+    request.then(function (rows) {
       if (uploadToken !== uploadId || !rows.length) return;
       var frag = document.createDocumentFragment();
       var note = document.createElement('div');
@@ -302,11 +305,12 @@
     updateSend();
 
     var typing = showTyping();
+    var savedAs = contractName(currentFile); // the contract this question belongs to, even if the file is replaced meanwhile
     askWebhook(text)
       .then(function (raw) {
         var answer = parseAnswer(raw);
         addAnswer(answer);
-        saveChat(text, answer); // after the reply is on screen; never blocks it
+        saveChat(text, answer, savedAs); // after the reply is on screen; never blocks it
       })
       .catch(function (err) {
         var offline = err instanceof TypeError; // network failure or blocked by CORS

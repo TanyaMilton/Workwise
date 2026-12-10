@@ -68,7 +68,6 @@ button { font-family: inherit; }
 .btn-outline[hidden] { display: none; }
 .btn-outline { white-space: nowrap; }
 .topbar h1 { white-space: nowrap; }
-@media (max-width: 640px) { .btn-outline { padding: 0 10px; gap: 6px; } .topbar-actions { gap: 6px; } .topbar { padding: 0 12px; } }
 
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
 
@@ -112,9 +111,10 @@ button { font-family: inherit; }
 }
 .field input[type="text"], .field input[type="email"] { height: 44px; }
 .field textarea { padding: 12px 14px; resize: vertical; min-height: 104px; line-height: 1.5; }
-.field textarea::placeholder { color: #6b7a94; }
+.field textarea::placeholder { color: #5f6f8a; }
 .field input:focus, .field textarea:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(242, 140, 40, .35); }
-.field .invalid { border-color: var(--error); }
+.field input.invalid, .field textarea.invalid,
+.field input.invalid:focus, .field textarea.invalid:focus { border-color: var(--error); }
 .field-error { margin: 0; font-size: 13px; font-weight: 500; color: var(--error); }
 .field-error[hidden], .form-banner[hidden], .modal-body[hidden] { display: none; }
 
@@ -245,6 +245,7 @@ button { font-family: inherit; }
 
 /* ---------- Contract panel ---------- */
 .contract-body {
+  position: relative;
   flex: 1; min-height: 0;
   display: flex;
   background: #dde3ee;
@@ -274,9 +275,13 @@ button { font-family: inherit; }
 .dz-sub { margin: 0; font-size: 14px; }
 .dz-link { color: var(--orange-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .dz-hint { margin: 10px 0 0; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
-.error { margin: 14px 0 0; padding: 8px 12px; border-radius: 8px; background: #fef3f2; color: var(--error); font-size: 13px; font-weight: 500; }
+.upload-error {
+  position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%);
+  max-width: calc(100% - 40px); margin: 0; text-align: center;
+  padding: 8px 12px; border-radius: 8px; background: #fef3f2; color: var(--error); font-size: 13px; font-weight: 500;
+}
 
-.dropzone[hidden], .pdf-frame[hidden], .error[hidden] { display: none; }
+.dropzone[hidden], .pdf-frame[hidden], .upload-error[hidden] { display: none; }
 
 .pdf-frame {
   flex: 1; width: 100%; min-height: 0;
@@ -362,7 +367,7 @@ button { font-family: inherit; }
   font: inherit;
   transition: border-color .15s, box-shadow .15s;
 }
-.chat-form input::placeholder { color: #6b7a94; }
+.chat-form input::placeholder { color: #5f6f8a; }
 .chat-form input:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(242, 140, 40, .35); }
 
 .btn-primary {
@@ -382,6 +387,12 @@ button { font-family: inherit; }
   .layout { display: flex; flex-direction: column; padding: 16px; }
   .panel { height: 80vh; min-height: 420px; flex: none; }
   .topbar { padding: 0 16px; }
+}
+
+@media (max-width: 640px) {
+  .topbar { height: auto; min-height: 64px; flex-wrap: wrap; padding: 8px 12px; }
+  .topbar-actions { flex-wrap: wrap; gap: 6px; }
+  .btn-outline { padding: 0 10px; gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
